@@ -1,5 +1,32 @@
 const display = document.querySelector('#display');
 
+function createDigitMap() {
+    let previousMap = null;
+    try {
+        previousMap = JSON.parse(localStorage.getItem('kalkulacka-digit-map'));
+    } catch {
+        // The calculator can still run when browser storage is unavailable.
+    }
+
+    let digits;
+    do {
+        digits = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+        for (let i = digits.length - 1; i > 0; i -= 1) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [digits[i], digits[j]] = [digits[j], digits[i]];
+        }
+    } while (digits.some((digit, index) => digit === String(index))
+        || (Array.isArray(previousMap) && digits.every((digit, index) => digit === previousMap[index])));
+
+    try {
+        localStorage.setItem('kalkulacka-digit-map', JSON.stringify(digits));
+    } catch {
+        // Random mapping still works for the current page if it cannot be saved.
+    }
+    return digits;
+}
+
+const digitMap = createDigitMap();
 let current = '0';
 let storedValue = null;
 let pendingOperator = null;
@@ -81,7 +108,7 @@ document.querySelector('.keys').addEventListener('click', (event) => {
     if (!button) return;
 
     if (button.dataset.number !== undefined) {
-        enterNumber(button.dataset.number);
+        enterNumber(digitMap[Number(button.dataset.number)]);
     } else if (button.dataset.operator) {
         chooseOperator(button.dataset.operator);
     } else if (button.dataset.action === 'clear') {
