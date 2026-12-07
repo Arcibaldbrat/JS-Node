@@ -5,14 +5,9 @@ let storedValue = null;
 let pendingOperator = null;
 let replaceCurrent = false;
 let displayOverride = null;
-let fractionNumerator = null;
 
 function render() {
-    if (fractionNumerator !== null) {
-        display.textContent = `${fractionNumerator}/${current.replace('.', ',')}`;
-    } else {
-        display.textContent = (displayOverride ?? current).replace('.', ',');
-    }
+    display.textContent = (displayOverride ?? current).replace('.', ',');
 }
 
 function enterNumber(number) {
@@ -31,7 +26,6 @@ function calculate(left, right, operator) {
     if (operator === '-') return left - right;
     if (operator === '*') return left * right;
     if (operator === '/') return right === 0 ? null : left / right;
-    if (operator === '^') return left ** right;
     return right;
 }
 
@@ -63,7 +57,6 @@ function showError() {
     pendingOperator = null;
     replaceCurrent = true;
     displayOverride = null;
-    fractionNumerator = null;
     render();
 }
 
@@ -73,7 +66,6 @@ function clear() {
     pendingOperator = null;
     replaceCurrent = false;
     displayOverride = null;
-    fractionNumerator = null;
     render();
 }
 
@@ -81,7 +73,6 @@ function clearEntry() {
     current = '0';
     replaceCurrent = false;
     displayOverride = null;
-    fractionNumerator = null;
     render();
 }
 
@@ -99,7 +90,6 @@ document.querySelector('.keys').addEventListener('click', (event) => {
         clearEntry();
     } else if (button.dataset.action === 'backspace') {
         displayOverride = null;
-        fractionNumerator = null;
         if (replaceCurrent || current === 'Chyba') {
             current = '0';
             replaceCurrent = false;
@@ -130,6 +120,21 @@ document.querySelector('.keys').addEventListener('click', (event) => {
             replaceCurrent = true;
             render();
         }
+    } else if (button.dataset.action === 'square') {
+        displayOverride = null;
+        current = formatResult(Number(current) ** 2);
+        replaceCurrent = true;
+        render();
+    } else if (button.dataset.action === 'reciprocal') {
+        displayOverride = null;
+        const value = Number(current);
+        if (value === 0) {
+            showError();
+        } else {
+            current = formatResult(1 / value);
+            replaceCurrent = true;
+            render();
+        }
     } else if (button.dataset.action === 'percent') {
         displayOverride = null;
         const value = Number(current);
@@ -139,33 +144,8 @@ document.querySelector('.keys').addEventListener('click', (event) => {
         current = formatResult(percent);
         replaceCurrent = true;
         render();
-    } else if (button.dataset.action === 'fraction') {
-        if (fractionNumerator === null) {
-            fractionNumerator = current;
-            current = '0';
-            displayOverride = null;
-            replaceCurrent = false;
-        }
-        render();
     } else if (button.dataset.action === 'equals') {
-        if (fractionNumerator !== null) {
-            const numerator = Number(fractionNumerator);
-            const denominator = Number(current);
-            if (denominator === 0) {
-                showError();
-                return;
-            }
-            const result = formatResult(numerator / denominator);
-            if (result === null) {
-                showError();
-                return;
-            }
-            current = result;
-            displayOverride = `${fractionNumerator}/${denominator}`;
-            fractionNumerator = null;
-            replaceCurrent = true;
-            render();
-        } else if (pendingOperator) {
+        if (pendingOperator) {
             const result = formatResult(calculate(storedValue, Number(current), pendingOperator));
             if (result === null) {
                 showError();
